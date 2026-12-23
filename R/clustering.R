@@ -588,7 +588,8 @@ SerialClustering <- function(xdata, nc, eps, Lambda,
       type = "clustering",
       implementation = myimplementation,
       linkage = linkage,
-      resampling = myresampling
+      resampling = myresampling,
+      row = row
     ),
     params = list(
       K = K,

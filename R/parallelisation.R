@@ -221,15 +221,33 @@ Combine <- function(stability1, stability2, include_beta = TRUE) {
   }
   if (inherits(stability1, "clustering")) {
     sampled_pairs <- stability1$sampled_pairs + stability2$sampled_pairs
+    is_row <- if (!is.null(stability1$methods$row)) {
+      isTRUE(stability1$methods$row)
+    } else {
+      nrow(coprop) == nrow(sampled_pairs)
+    }
     Sc <- matrix(NA, nrow = dim(coprop)[3], ncol = 1)
     for (k in seq_len(dim(coprop)[3])) {
       # Clustering on the consensus matrix
       sh_clust <- stats::hclust(stats::as.dist(1 - coprop[, , k]), method = stability1$methods$linkage)
 
       # Identifying stable clusters
-      theta <- CoMembership(groups = stats::cutree(sh_clust, k = nc[k]))
+      theta <- CoMembership(groups = stats::cutree(sh_clust, k = ceiling(nc[k])))
 
-      Sc[k, 1] <- ConsensusScore(prop = coprop[, , k], K = sampled_pairs, theta = theta)
+      # Calculating the consensus score
+      if (is_row) {
+        Sc[k, 1] <- ConsensusScore(
+          prop = (coprop[, , k])[upper.tri(coprop[, , k])],
+          K = sampled_pairs[upper.tri(sampled_pairs)],
+          theta = theta[upper.tri(theta)]
+        )
+      } else {
+        Sc[k, 1] <- ConsensusScore(
+          prop = (coprop[, , k])[upper.tri(coprop[, , k])],
+          K = K,
+          theta = theta[upper.tri(theta)]
+        )
+      }
     }
     Q <- 1 / K * (stability1$params$K * stability1$Q + stability2$params$K * stability2$Q) # weighted average
   }
